@@ -1,0 +1,685 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartDorm Huế - Ứng dụng nội trú thông minh</title>
+<style>
+:root{
+ --navy:#17345f;--blue:#2864c5;--light:#eef4ff;
+ --bg:#f4f7fc;--white:#fff;--text:#26364d;
+ --muted:#718096;--green:#15966b;--red:#d94a4a;
+ --orange:#e89a25;--border:#e2e8f0;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0}
+.topbar{background:var(--navy);color:white;padding:15px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-size:21px;font-weight:800}
+.brand small{display:block;font-size:11px;font-weight:400;opacity:.8;margin-top:4px}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.container{max-width:1250px;margin:auto;padding:20px}
+.layout{display:grid;grid-template-columns:225px 1fr;gap:18px}
+.sidebar{background:white;border-radius:15px;padding:12px;height:max-content;box-shadow:0 3px 14px #18345f0b}
+.navbtn{width:100%;padding:12px;border-radius:9px;text-align:left;background:white;color:#43536b;margin:3px 0;font-weight:600}
+.navbtn:hover,.navbtn.active{background:var(--light);color:var(--blue)}
+main{min-width:0}
+.page{display:none}
+.page.active{display:block}
+h1{font-size:25px;color:var(--navy);margin:4px 0 8px}
+h2{font-size:18px;color:var(--navy);margin-top:0}
+.sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+.card{background:white;border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 3px 14px #18345f0b}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}
+.stat{background:white;padding:17px;border-radius:13px;border-left:4px solid var(--blue)}
+.stat strong{display:block;font-size:26px;color:var(--navy);margin-top:7px}
+.stat span{font-size:13px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;background:white;color:var(--text)}
+textarea{min-height:75px;resize:vertical}
+.btn{padding:10px 14px;border-radius:9px;background:var(--blue);color:white;font-weight:700}
+.btn:hover{filter:brightness(.94)}
+.btn.secondary{background:#eaf0fa;color:var(--navy)}
+.btn.green{background:var(--green)}
+.btn.red{background:var(--red)}
+.btn.orange{background:var(--orange)}
+.btn.small{padding:7px 10px;font-size:12px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:600px}
+th,td{padding:11px 9px;text-align:left;border-bottom:1px solid var(--border)}
+th{background:#f5f8fd;color:var(--navy)}
+.table-wrap{overflow-x:auto}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#eaf0fa;color:var(--blue);font-size:11px;font-weight:700}
+.badge.ok{background:#e4f7ee;color:#11845c}
+.badge.warn{background:#fff3dc;color:#a56800}
+.badge.bad{background:#ffe8e8;color:#c63b3b}
+.empty{text-align:center;padding:25px;color:var(--muted)}
+.notice{padding:12px;border-radius:9px;background:#edf4ff;color:#244e87;font-size:13px;margin:10px 0}
+.login-wrap{max-width:440px;margin:45px auto;padding:25px}
+.login-wrap .card{padding:25px}
+.hidden{display:none!important}
+.user-label{font-size:12px;color:#dbe8ff}
+footer{text-align:center;padding:22px;color:#8b98aa;font-size:12px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17345f;color:white;padding:12px 18px;border-radius:10px;display:none;z-index:20;max-width:90%;font-size:13px}
+#modal{position:fixed;inset:0;background:#0b1c33a8;display:none;align-items:center;justify-content:center;padding:15px;z-index:10}
+.modal-box{background:white;padding:22px;border-radius:15px;width:100%;max-width:460px;max-height:90vh;overflow:auto}
+@media(max-width:800px){
+ .layout{grid-template-columns:1fr}
+ .sidebar{display:flex;overflow-x:auto;gap:5px;padding:8px}
+ .navbtn{white-space:nowrap;width:auto;padding:10px;font-size:12px}
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .grid2{grid-template-columns:1fr}
+ .container{padding:12px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+ <div class="brand">🏫 SmartDorm Huế
+  <small>ỨNG DỤNG QUẢN LÝ NỘI TRÚ THÔNG MINH</small>
+ </div>
+ <div class="top-actions">
+  <span id="userLabel" class="user-label">Chưa đăng nhập</span>
+  <button class="btn secondary small" onclick="openBackup()">☁ Sao lưu</button>
+  <button class="btn red small" id="logoutBtn" onclick="logout()" style="display:none">Đăng xuất</button>
+ </div>
+</header>
+
+<div id="loginScreen" class="login-wrap">
+ <div class="card">
+  <h1>🔐 SmartDorm Huế</h1>
+  <p class="sub">Đăng nhập để sử dụng hệ thống nội trú.</p>
+  <label>Tên đăng nhập</label>
+  <input id="loginUser" placeholder="Nhập tên đăng nhập">
+  <label>Mật khẩu</label>
+  <input id="loginPass" type="password" placeholder="Nhập mật khẩu">
+  <div class="actions">
+   <button class="btn" style="flex:1" onclick="login()">Đăng nhập</button>
+   <button class="btn secondary" onclick="showRegister()">Đăng ký</button>
+  </div>
+  <div class="notice">Đây là bản mô phỏng phục vụ học tập. Dữ liệu được lưu trên trình duyệt của thiết bị.</div>
+ </div>
+</div>
+
+<div id="registerScreen" class="login-wrap hidden">
+ <div class="card">
+  <h1>📝 Tạo tài khoản</h1>
+  <label>Họ và tên</label><input id="regName" placeholder="Họ tên">
+  <label>Tên đăng nhập</label><input id="regUser" placeholder="Tên đăng nhập">
+  <label>Mật khẩu</label><input id="regPass" type="password" placeholder="Tạo mật khẩu">
+  <label>Vai trò</label>
+  <select id="regRole">
+   <option value="student">Học sinh</option>
+   <option value="teacher">Giáo viên</option>
+   <option value="care">Nhân viên y tế</option>
+   <option value="management">Quản lý</option>
+  </select>
+  <div class="actions">
+   <button class="btn green" onclick="register()">Tạo tài khoản</button>
+   <button class="btn secondary" onclick="showLogin()">Quay lại</button>
+  </div>
+ </div>
+</div>
+
+<div id="app" class="container hidden">
+ <div class="layout">
+  <aside class="sidebar">
+   <button class="navbtn active" onclick="go('home',this)">🏠 Trang chủ</button>
+   <button class="navbtn" onclick="go('students',this)">👨‍🎓 Học sinh</button>
+   <button class="navbtn" onclick="go('meals',this)">🍚 Điểm danh bữa ăn</button>
+   <button class="navbtn" onclick="go('health',this)">❤️ Sức khỏe</button>
+   <button class="navbtn" onclick="go('sharing',this)">🤝 Chia sẻ</button>
+   <button class="navbtn" onclick="go('repairs',this)">🛠 Sửa chữa</button>
+   <button class="navbtn" onclick="go('rooms',this)">🏢 Quản lý phòng</button>
+   <button class="navbtn" onclick="go('reports',this)">📊 Thống kê</button>
+   <button class="navbtn" onclick="go('archive',this)">🗄 Kho lưu trữ</button>
+   <button class="navbtn" onclick="go('backup',this)">💾 Sao lưu dữ liệu</button>
+  </aside>
+
+  <main>
+   <section id="home" class="page active">
+    <h1>Xin chào, <span id="welcomeName">bạn</span> 👋</h1>
+    <p class="sub">Tổng quan hoạt động của khu nội trú SmartDorm Huế.</p>
+    <div class="stats">
+     <div class="stat"><span>Tổng học sinh</span><strong id="statStudents">0</strong></div>
+     <div class="stat"><span>Đã điểm danh ăn</span><strong id="statMeals">0</strong></div>
+     <div class="stat"><span>Yêu cầu sửa chữa</span><strong id="statRepairs">0</strong></div>
+     <div class="stat"><span>Yêu cầu chia sẻ</span><strong id="statSharing">0</strong></div>
+    </div>
+    <div class="card">
+     <h2>🌟 Giới thiệu SmartDorm</h2>
+     <p>SmartDorm Huế hỗ trợ quản lý các hoạt động nội trú trên một nền tảng thống nhất: thông tin học sinh, bữa ăn, sức khỏe, chia sẻ, sửa chữa và lưu trữ dữ liệu.</p>
+     <div class="notice">Mục tiêu: tiết kiệm thời gian quản lý, hỗ trợ trao đổi thông tin và nâng cao hiệu quả hoạt động trong khu nội trú.</div>
+    </div>
+    <div class="card">
+     <h2>📌 Hoạt động gần đây</h2>
+     <div id="recentActivity" class="empty">Chưa có hoạt động.</div>
+    </div>
+   </section>
+
+   <section id="students" class="page">
+    <h1>👨‍🎓 Quản lý học sinh</h1>
+    <p class="sub">Thêm, theo dõi và quản lý danh sách học sinh nội trú.</p>
+    <div class="card">
+     <h2>Thêm học sinh</h2>
+     <div class="grid2">
+      <div><label>Họ và tên</label><input id="stName" placeholder="Nguyễn Văn A"></div>
+      <div><label>Mã học sinh</label><input id="stCode" placeholder="HS001"></div>
+      <div><label>Lớp</label><input id="stClass" placeholder="11A1"></div>
+      <div><label>Phòng</label><input id="stRoom" placeholder="P101"></div>
+      <div><label>Số điện thoại liên hệ</label><input id="stPhone" placeholder="Số điện thoại"></div>
+     </div>
+     <button class="btn" onclick="addStudent()">+ Thêm học sinh</button>
+    </div>
+    <div class="card">
+     <h2>Danh sách học sinh</h2>
+     <input id="studentSearch" placeholder="Tìm theo tên, mã, lớp..." oninput="renderStudents()">
+     <div class="table-wrap"><table><thead><tr><th>Mã</th><th>Họ tên</th><th>Lớp</th><th>Phòng</th><th>Liên hệ</th><th>Thao tác</th></tr></thead><tbody id="studentTable"></tbody></table></div>
+    </div>
+   </section>
+
+   <section id="meals" class="page">
+    <h1>🍚 Điểm danh bữa ăn</h1>
+    <p class="sub">Theo dõi việc đăng ký và xác nhận phát cơm trong ngày.</p>
+    <div class="card">
+     <h2>Ghi nhận bữa ăn</h2>
+     <label>Mã học sinh</label><input id="mealCode" placeholder="Nhập mã học sinh">
+     <label>Bữa ăn</label>
+     <select id="mealType"><option>Bữa sáng</option><option>Bữa trưa</option><option>Bữa tối</option></select>
+     <div class="actions">
+      <button class="btn green" onclick="addMeal()">✓ Xác nhận phát cơm</button>
+      <button class="btn secondary" onclick="clearMealForm()">Xóa nội dung</button>
+     </div>
+     <div class="notice">Bản demo sử dụng nhập mã học sinh để mô phỏng điểm danh. Chưa kết nối máy quét QR thực tế.</div>
+    </div>
+    <div class="card">
+     <h2>Lịch sử điểm danh</h2>
+     <div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Mã học sinh</th><th>Họ tên</th><th>Bữa ăn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="mealTable"></tbody></table></div>
+    </div>
+   </section>
+
+   <section id="health" class="page">
+    <h1>❤️ Theo dõi sức khỏe</h1>
+    <p class="sub">Ghi nhận tình trạng sức khỏe và yêu cầu hỗ trợ.</p>
+    <div class="card">
+     <h2>Tạo phiếu sức khỏe</h2>
+     <label>Mã học sinh</label><input id="healthCode" placeholder="Mã học sinh">
+     <label>Tình trạng</label>
+     <select id="healthStatus"><option>Bình thường</option><option>Cần theo dõi</option><option>Cần hỗ trợ y tế</option></select>
+     <label>Nội dung ghi nhận</label><textarea id="healthNote" placeholder="Mô tả ngắn gọn tình trạng..."></textarea>
+     <button class="btn" onclick="addHealth()">Lưu phiếu sức khỏe</button>
+    </div>
+    <div class="card">
+     <h2>Danh sách phiếu</h2>
+     <div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Mã học sinh</th><th>Họ tên</th><th>Tình trạng</th><th>Nội dung</th><th>Thao tác</th></tr></thead><tbody id="healthTable"></tbody></table></div>
+    </div>
+   </section>
+
+   <section id="sharing" class="page">
+    <h1>🤝 Góc chia sẻ</h1>
+    <p class="sub">Đăng tải thông tin hỗ trợ, chia sẻ đồ dùng và kết nối học sinh.</p>
+    <div class="card">
+     <h2>Tạo bài chia sẻ</h2>
+     <label>Tiêu đề</label><input id="shareTitle" placeholder="Ví dụ: Chia sẻ sách giáo khoa">
+     <label>Nội dung</label><textarea id="shareContent" placeholder="Nội dung bài chia sẻ..."></textarea>
+     <label>Loại chia sẻ</label>
+     <select id="shareType"><option>Cho tặng</option><option>Trao đổi</option><option>Hỗ trợ</option><option>Thông báo</option></select>
+     <button class="btn" onclick="addSharing()">Đăng bài</button>
+    </div>
+    <div id="sharingList"></div>
+   </section>
+
+   <section id="repairs" class="page">
+    <h1>🛠 Yêu cầu sửa chữa</h1>
+    <p class="sub">Tiếp nhận và theo dõi các vấn đề về cơ sở vật chất.</p>
+    <div class="card">
+     <h2>Gửi yêu cầu</h2>
+     <label>Phòng / vị trí</label><input id="repairRoom" placeholder="Ví dụ: Phòng 102">
+     <label>Hạng mục</label>
+     <select id="repairType"><option>Điện</option><option>Nước</option><option>Quạt / điều hòa</option><option>Bàn ghế</option><option>Khác</option></select>
+     <label>Mô tả sự cố</label><textarea id="repairNote" placeholder="Mô tả vấn đề cần sửa chữa..."></textarea>
+     <button class="btn" onclick="addRepair()">Gửi yêu cầu</button>
+    </div>
+    <div class="card">
+     <h2>Danh sách yêu cầu</h2>
+     <div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Vị trí</th><th>Hạng mục</th><th>Mô tả</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="repairTable"></tbody></table></div>
+    </div>
+   </section>
+
+   <section id="rooms" class="page">
+    <h1>🏢 Quản lý phòng</h1>
+    <p class="sub">Theo dõi danh sách phòng và số lượng học sinh.</p>
+    <div class="card">
+     <h2>Thêm phòng</h2>
+     <label>Tên phòng</label><input id="roomName" placeholder="P101">
+     <label>Sức chứa</label><input id="roomCapacity" type="number" min="1" placeholder="20">
+     <button class="btn" onclick="addRoom()">Thêm phòng</button>
+    </div>
+    <div class="card">
+     <h2>Danh sách phòng</h2>
+     <div class="table-wrap"><table><thead><tr><th>Phòng</th><th>Sức chứa</th><th>Số học sinh</th><th>Còn trống</th><th>Thao tác</th></tr></thead><tbody id="roomTable"></tbody></table></div>
+    </div>
+   </section>
+
+   <section id="reports" class="page">
+    <h1>📊 Thống kê hoạt động</h1>
+    <p class="sub">Tổng hợp dữ liệu từ các chức năng trong hệ thống.</p>
+    <div class="stats">
+     <div class="stat"><span>Học sinh</span><strong id="repStudents">0</strong></div>
+     <div class="stat"><span>Lượt ăn</span><strong id="repMeals">0</strong></div>
+     <div class="stat"><span>Phiếu sức khỏe</span><strong id="repHealth">0</strong></div>
+     <div class="stat"><span>Phòng nội trú</span><strong id="repRooms">0</strong></div>
+    </div>
+    <div class="card">
+     <h2>Tình trạng sửa chữa</h2>
+     <p id="repairSummary">Chưa có dữ liệu.</p>
+     <h2>Tình trạng chia sẻ</h2>
+     <p id="shareSummary">Chưa có dữ liệu.</p>
+     <button class="btn secondary" onclick="renderAll()">↻ Cập nhật thống kê</button>
+    </div>
+   </section>
+
+   <section id="archive" class="page">
+    <h1>🗄 Kho lưu trữ</h1>
+    <p class="sub">Nơi lưu các mục đã xóa khỏi danh sách chính, giúp khôi phục khi cần.</p>
+    <div class="card">
+     <div class="notice">Khi xóa học sinh, phiếu sức khỏe, bữa ăn, bài chia sẻ, yêu cầu sửa chữa hoặc phòng, dữ liệu sẽ được chuyển vào kho lưu trữ trước. Bạn có thể khôi phục hoặc xóa vĩnh viễn.</div>
+     <div class="actions">
+      <button class="btn secondary" onclick="renderArchive('all')">Tất cả</button>
+      <button class="btn secondary" onclick="renderArchive('student')">Học sinh</button>
+      <button class="btn secondary" onclick="renderArchive('meal')">Bữa ăn</button>
+      <button class="btn secondary" onclick="renderArchive('health')">Sức khỏe</button>
+      <button class="btn secondary" onclick="renderArchive('sharing')">Chia sẻ</button>
+      <button class="btn secondary" onclick="renderArchive('repair')">Sửa chữa</button>
+      <button class="btn secondary" onclick="renderArchive('room')">Phòng</button>
+     </div>
+     <div class="table-wrap" style="margin-top:14px">
+      <table><thead><tr><th>Loại dữ liệu</th><th>Nội dung</th><th>Ngày lưu trữ</th><th>Thao tác</th></tr></thead><tbody id="archiveTable"></tbody></table>
+     </div>
+    </div>
+   </section>
+
+   <section id="backup" class="page">
+    <h1>💾 Sao lưu dữ liệu</h1>
+    <p class="sub">Xuất dữ liệu thành tệp JSON hoặc nhập lại từ bản sao lưu.</p>
+    <div class="card">
+     <h2>📥 Xuất bản sao lưu</h2>
+     <p>Tạo một tệp chứa dữ liệu SmartDorm hiện tại để lưu vào thiết bị.</p>
+     <button class="btn green" onclick="exportData()">Tải bản sao lưu JSON</button>
+    </div>
+    <div class="card">
+     <h2>📤 Khôi phục dữ liệu</h2>
+     <p>Chọn tệp JSON đã xuất trước đó để khôi phục dữ liệu.</p>
+     <input type="file" id="importFile" accept=".json,application/json">
+     <div class="actions"><button class="btn orange" onclick="importData()">Khôi phục từ tệp</button></div>
+     <div class="notice">Lưu ý: Khôi phục sẽ thay thế dữ liệu hiện tại trên trình duyệt bằng dữ liệu trong tệp. Hãy xuất bản sao lưu hiện tại trước khi thực hiện.</div>
+    </div>
+    <div class="card">
+     <h2>📚 Thông tin lưu trữ</h2>
+     <p id="storageInfo">Đang tải...</p>
+     <button class="btn secondary" onclick="renderStorageInfo()">Cập nhật thông tin</button>
+    </div>
+   </section>
+  </main>
+ </div>
+ <footer>SMARTDORM HUẾ · ỨNG DỤNG NỘI TRÚ THÔNG MINH · PHIÊN BẢN DEMO</footer>
+</div>
+
+<div id="modal">
+ <div class="modal-box">
+  <h2 id="modalTitle">Thông tin</h2>
+  <div id="modalContent"></div>
+  <div class="actions"><button class="btn secondary" onclick="closeModal()">Đóng</button></div>
+ </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const DB_KEY="smartdorm_hue_v2";
+let db=loadDB();
+let currentUser=null;
+
+function emptyDB(){
+ return {
+  users:[],students:[],meals:[],health:[],sharing:[],
+  repairs:[],rooms:[],archive:[],activity:[]
+ };
+}
+function loadDB(){
+ try{
+  const data=JSON.parse(localStorage.getItem(DB_KEY));
+  if(data && typeof data==="object") return {...emptyDB(),...data};
+ }catch(e){}
+ return emptyDB();
+}
+function saveDB(){
+ try{
+  localStorage.setItem(DB_KEY,JSON.stringify(db));
+ }catch(e){
+  toast("Không thể lưu dữ liệu. Bộ nhớ trình duyệt có thể đã đầy.");
+ }
+}
+function id(){
+ return "SD"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+}
+function now(){
+ return new Date().toLocaleString("vi-VN");
+}
+function esc(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+function toast(message){
+ const el=document.getElementById("toast");
+ el.textContent=message;el.style.display="block";
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>el.style.display="none",2600);
+}
+function activity(message){
+ db.activity.unshift({id:id(),message,time:now()});
+ db.activity=db.activity.slice(0,30);
+ saveDB();
+}
+function showLogin(){
+ document.getElementById("loginScreen").classList.remove("hidden");
+ document.getElementById("registerScreen").classList.add("hidden");
+}
+function showRegister(){
+ document.getElementById("loginScreen").classList.add("hidden");
+ document.getElementById("registerScreen").classList.remove("hidden");
+}
+function enterApp(user){
+ currentUser=user;
+ document.getElementById("loginScreen").classList.add("hidden");
+ document.getElementById("registerScreen").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ document.getElementById("userLabel").textContent=user.name+" · "+roleName(user.role);
+ document.getElementById("logoutBtn").style.display="inline-block";
+ document.getElementById("welcomeName").textContent=user.name;
+ go("home",document.querySelector(".navbtn"));
+ renderAll();
+}
+function roleName(role){
+ return ({student:"Học sinh",teacher:"Giáo viên",care:"Nhân viên y tế",management:"Quản lý"})[role]||"Thành viên";
+}
+async function hashPassword(password,salt){
+ const data=new TextEncoder().encode(salt+password);
+ const digest=await crypto.subtle.digest("SHA-256",data);
+ return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function register(){
+ const name=document.getElementById("regName").value.trim();
+ const username=document.getElementById("regUser").value.trim().toLowerCase();
+ const password=document.getElementById("regPass").value;
+ const role=document.getElementById("regRole").value;
+ if(!name||!username||!password){toast("Vui lòng nhập đầy đủ thông tin.");return;}
+ if(password.length<6){toast("Mật khẩu cần ít nhất 6 ký tự.");return;}
+ if(db.users.some(u=>u.username===username)){toast("Tên đăng nhập đã tồn tại.");return;}
+ const salt=id();
+ const passwordHash=await hashPassword(password,salt);
+ db.users.push({id:id(),name,username,role,salt,passwordHash});
+ saveDB();activity("Tạo tài khoản "+username);
+ toast("Tạo tài khoản thành công. Hãy đăng nhập.");
+ showLogin();
+}
+async function login(){
+ const username=document.getElementById("loginUser").value.trim().toLowerCase();
+ const password=document.getElementById("loginPass").value;
+ if(!username||!password){toast("Nhập tên đăng nhập và mật khẩu.");return;}
+ const user=db.users.find(u=>u.username===username);
+ if(!user){toast("Không tìm thấy tài khoản.");return;}
+ const passwordHash=await hashPassword(password,user.salt);
+ if(passwordHash!==user.passwordHash){toast("Mật khẩu không chính xác.");return;}
+ enterApp(user);
+}
+function logout(){
+ currentUser=null;
+ document.getElementById("app").classList.add("hidden");
+ document.getElementById("logoutBtn").style.display="none";
+ document.getElementById("userLabel").textContent="Chưa đăng nhập";
+ document.getElementById("loginPass").value="";
+ showLogin();
+}
+function go(page,button){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ const target=document.getElementById(page);
+ if(target)target.classList.add("active");
+ document.querySelectorAll(".navbtn").forEach(b=>b.classList.remove("active"));
+ if(button)button.classList.add("active");
+ if(page==="archive")renderArchive("all");
+ if(page==="backup")renderStorageInfo();
+ if(page==="reports")renderReports();
+}
+function findStudent(code){
+ return db.students.find(s=>s.code.toLowerCase()===code.toLowerCase());
+}
+function addStudent(){
+ const name=document.getElementById("stName").value.trim();
+ const code=document.getElementById("stCode").value.trim();
+ const studentClass=document.getElementById("stClass").value.trim();
+ const room=document.getElementById("stRoom").value.trim();
+ const phone=document.getElementById("stPhone").value.trim();
+ if(!name||!code){toast("Cần nhập họ tên và mã học sinh.");return;}
+ if(db.students.some(s=>s.code.toLowerCase()===code.toLowerCase())){toast("Mã học sinh đã tồn tại.");return;}
+ db.students.push({id:id(),name,code,studentClass,room,phone,created:now()});
+ saveDB();activity("Thêm học sinh "+name);
+ ["stName","stCode","stClass","stRoom","stPhone"].forEach(x=>document.getElementById(x).value="");
+ renderAll();toast("Đã thêm học sinh.");
+}
+function renderStudents(){
+ const q=(document.getElementById("studentSearch")?.value||"").toLowerCase();
+ const list=db.students.filter(s=>(s.name+s.code+s.studentClass+s.room).toLowerCase().includes(q));
+ document.getElementById("studentTable").innerHTML=list.length?list.map(s=>`
+ <tr><td>${esc(s.code)}</td><td>${esc(s.name)}</td><td>${esc(s.studentClass)}</td><td>${esc(s.room)}</td><td>${esc(s.phone)}</td>
+ <td><button class="btn red small" onclick="archiveItem('student','${s.id}')">Lưu trữ</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Chưa có học sinh.</td></tr>';
+}
+function addMeal(){
+ const code=document.getElementById("mealCode").value.trim();
+ const type=document.getElementById("mealType").value;
+ const student=findStudent(code);
+ if(!student){toast("Không tìm thấy mã học sinh. Hãy thêm học sinh trước.");return;}
+ const today=new Date().toLocaleDateString("vi-VN");
+ const duplicate=db.meals.some(m=>m.studentId===student.id&&m.type===type&&m.day===today);
+ if(duplicate){toast("Học sinh đã được ghi nhận bữa ăn này hôm nay.");return;}
+ db.meals.unshift({id:id(),studentId:student.id,code:student.code,name:student.name,type,day:today,time:now(),status:"Đã xác nhận"});
+ saveDB();activity("Xác nhận "+type+" cho "+student.name);
+ document.getElementById("mealCode").value="";
+ renderAll();toast("Đã xác nhận phát cơm.");
+}
+function clearMealForm(){document.getElementById("mealCode").value="";}
+function renderMeals(){
+ document.getElementById("mealTable").innerHTML=db.meals.length?db.meals.map(m=>`
+ <tr><td>${esc(m.time)}</td><td>${esc(m.code)}</td><td>${esc(m.name)}</td><td>${esc(m.type)}</td><td><span class="badge ok">${esc(m.status)}</span></td>
+ <td><button class="btn red small" onclick="archiveItem('meal','${m.id}')">Lưu trữ</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Chưa có lượt điểm danh.</td></tr>';
+}
+function addHealth(){
+ const code=document.getElementById("healthCode").value.trim();
+ const student=findStudent(code);
+ if(!student){toast("Không tìm thấy học sinh.");return;}
+ const status=document.getElementById("healthStatus").value;
+ const note=document.getElementById("healthNote").value.trim();
+ if(!note){toast("Hãy nhập nội dung ghi nhận.");return;}
+ db.health.unshift({id:id(),studentId:student.id,code:student.code,name:student.name,status,note,time:now()});
+ saveDB();activity("Tạo phiếu sức khỏe cho "+student.name);
+ ["healthCode","healthNote"].forEach(x=>document.getElementById(x).value="");
+ renderAll();toast("Đã lưu phiếu sức khỏe.");
+}
+function renderHealth(){
+ document.getElementById("healthTable").innerHTML=db.health.length?db.health.map(h=>`
+ <tr><td>${esc(h.time)}</td><td>${esc(h.code)}</td><td>${esc(h.name)}</td><td>${esc(h.status)}</td><td>${esc(h.note)}</td>
+ <td><button class="btn red small" onclick="archiveItem('health','${h.id}')">Lưu trữ</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Chưa có phiếu sức khỏe.</td></tr>';
+}
+function addSharing(){
+ const title=document.getElementById("shareTitle").value.trim();
+ const content=document.getElementById("shareContent").value.trim();
+ const type=document.getElementById("shareType").value;
+ if(!title||!content){toast("Nhập tiêu đề và nội dung bài chia sẻ.");return;}
+ db.sharing.unshift({id:id(),title,content,type,author:currentUser?.name||"Thành viên",time:now()});
+ saveDB();activity("Đăng bài chia sẻ: "+title);
+ ["shareTitle","shareContent"].forEach(x=>document.getElementById(x).value="");
+ renderAll();toast("Đã đăng bài chia sẻ.");
+}
+function renderSharing(){
+ document.getElementById("sharingList").innerHTML=db.sharing.length?db.sharing.map(s=>`
+ <div class="card"><span class="badge">${esc(s.type)}</span><h2 style="margin:12px 0 5px">${esc(s.title)}</h2>
+ <p>${esc(s.content)}</p><p class="sub">Đăng bởi ${esc(s.author)} · ${esc(s.time)}</p>
+ <button class="btn red small" onclick="archiveItem('sharing','${s.id}')">Lưu trữ bài viết</button></div>`).join(""):'<div class="card empty">Chưa có bài chia sẻ.</div>';
+}
+function addRepair(){
+ const room=document.getElementById("repairRoom").value.trim();
+ const type=document.getElementById("repairType").value;
+ const note=document.getElementById("repairNote").value.trim();
+ if(!room||!note){toast("Nhập vị trí và mô tả sự cố.");return;}
+ db.repairs.unshift({id:id(),room,type,note,status:"Chờ xử lý",time:now()});
+ saveDB();activity("Gửi yêu cầu sửa chữa tại "+room);
+ ["repairRoom","repairNote"].forEach(x=>document.getElementById(x).value="");
+ renderAll();toast("Đã gửi yêu cầu.");
+}
+function changeRepair(idValue){
+ const item=db.repairs.find(x=>x.id===idValue);
+ if(!item)return;
+ item.status=item.status==="Chờ xử lý"?"Đang xử lý":item.status==="Đang xử lý"?"Đã hoàn thành":"Chờ xử lý";
+ saveDB();renderAll();toast("Đã cập nhật trạng thái.");
+}
+function renderRepairs(){
+ document.getElementById("repairTable").innerHTML=db.repairs.length?db.repairs.map(r=>`
+ <tr><td>${esc(r.time)}</td><td>${esc(r.room)}</td><td>${esc(r.type)}</td><td>${esc(r.note)}</td>
+ <td><span class="badge ${r.status==="Đã hoàn thành"?"ok":r.status==="Đang xử lý"?"warn":""}">${esc(r.status)}</span></td>
+ <td><button class="btn small" onclick="changeRepair('${r.id}')">Đổi trạng thái</button> <button class="btn red small" onclick="archiveItem('repair','${r.id}')">Lưu trữ</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty">Chưa có yêu cầu sửa chữa.</td></tr>';
+}
+function addRoom(){
+ const name=document.getElementById("roomName").value.trim();
+ const capacity=Number(document.getElementById("roomCapacity").value);
+ if(!name||!Number.isInteger(capacity)||capacity<1){toast("Nhập tên phòng và sức chứa hợp lệ.");return;}
+ if(db.rooms.some(r=>r.name.toLowerCase()===name.toLowerCase())){toast("Phòng đã tồn tại.");return;}
+ db.rooms.push({id:id(),name,capacity});
+ saveDB();activity("Thêm phòng "+name);
+ document.getElementById("roomName").value="";
+ document.getElementById("roomCapacity").value="";
+ renderAll();toast("Đã thêm phòng.");
+}
+function renderRooms(){
+ document.getElementById("roomTable").innerHTML=db.rooms.length?db.rooms.map(r=>{
+  const count=db.students.filter(s=>s.room.toLowerCase()===r.name.toLowerCase()).length;
+  return `<tr><td>${esc(r.name)}</td><td>${r.capacity}</td><td>${count}</td><td>${Math.max(0,r.capacity-count)}</td>
+  <td><button class="btn red small" onclick="archiveItem('room','${r.id}')">Lưu trữ</button></td></tr>`;
+ }).join(""):'<tr><td colspan="5" class="empty">Chưa có phòng.</td></tr>';
+}
+const typeNames={student:"Học sinh",meal:"Bữa ăn",health:"Sức khỏe",sharing:"Bài chia sẻ",repair:"Yêu cầu sửa chữa",room:"Phòng"};
+function archiveItem(type,itemId){
+ const list=db[type==="student"?"students":type==="meal"?"meals":type==="health"?"health":type==="sharing"?"sharing":type==="repair"?"repairs":"rooms"];
+ const index=list.findIndex(x=>x.id===itemId);
+ if(index<0)return;
+ const item=list.splice(index,1)[0];
+ db.archive.unshift({id:id(),type,item,archivedAt:now()});
+ saveDB();activity("Đưa dữ liệu "+typeNames[type]+" vào kho lưu trữ");
+ renderAll();renderArchive("all");toast("Đã chuyển vào kho lưu trữ.");
+}
+function renderArchive(filter){
+ const list=db.archive.filter(a=>filter==="all"||a.type===filter);
+ document.getElementById("archiveTable").innerHTML=list.length?list.map(a=>{
+  const item=a.item||{};
+  const content=item.name||item.title||item.code||item.room||item.note||item.type||"Dữ liệu";
+  return `<tr><td>${esc(typeNames[a.type]||a.type)}</td><td>${esc(content)}</td><td>${esc(a.archivedAt)}</td>
+  <td><button class="btn green small" onclick="restoreItem('${a.id}')">Khôi phục</button> <button class="btn red small" onclick="deleteArchived('${a.id}')">Xóa vĩnh viễn</button></td></tr>`;
+ }).join(""):'<tr><td colspan="4" class="empty">Kho lưu trữ chưa có dữ liệu.</td></tr>';
+}
+function restoreItem(archiveId){
+ const index=db.archive.findIndex(a=>a.id===archiveId);
+ if(index<0)return;
+ const entry=db.archive[index];
+ const map={student:"students",meal:"meals",health:"health",sharing:"sharing",repair:"repairs",room:"rooms"};
+ const target=db[map[entry.type]];
+ if(!target)return;
+ if(entry.type==="student"&&target.some(s=>s.code===entry.item.code)){toast("Mã học sinh đã tồn tại, không thể khôi phục.");return;}
+ target.unshift(entry.item);
+ db.archive.splice(index,1);
+ saveDB();activity("Khôi phục dữ liệu "+typeNames[entry.type]);
+ renderAll();renderArchive("all");toast("Đã khôi phục dữ liệu.");
+}
+function deleteArchived(archiveId){
+ if(!confirm("Bạn chắc chắn muốn xóa vĩnh viễn mục này? Không thể khôi phục sau khi xóa."))return;
+ db.archive=db.archive.filter(a=>a.id!==archiveId);
+ saveDB();renderArchive("all");renderStorageInfo();toast("Đã xóa vĩnh viễn.");
+}
+function renderReports(){
+ document.getElementById("repStudents").textContent=db.students.length;
+ document.getElementById("repMeals").textContent=db.meals.length;
+ document.getElementById("repHealth").textContent=db.health.length;
+ document.getElementById("repRooms").textContent=db.rooms.length;
+ const done=db.repairs.filter(r=>r.status==="Đã hoàn thành").length;
+ document.getElementById("repairSummary").textContent=`Tổng ${db.repairs.length} yêu cầu · ${done} đã hoàn thành · ${db.repairs.length-done} đang chờ hoặc xử lý.`;
+ document.getElementById("shareSummary").textContent=`Hiện có ${db.sharing.length} bài chia sẻ trong hệ thống.`;
+}
+function renderHome(){
+ document.getElementById("statStudents").textContent=db.students.length;
+ document.getElementById("statMeals").textContent=db.meals.length;
+ document.getElementById("statRepairs").textContent=db.repairs.length;
+ document.getElementById("statSharing").textContent=db.sharing.length;
+ document.getElementById("recentActivity").innerHTML=db.activity.length?db.activity.slice(0,6).map(a=>`<p>• ${esc(a.message)} <span class="sub">${esc(a.time)}</span></p>`).join(""):'<div class="empty">Chưa có hoạt động.</div>';
+}
+function renderAll(){
+ renderHome();renderStudents();renderMeals();renderHealth();
+ renderSharing();renderRepairs();renderRooms();renderReports();renderStorageInfo();
+}
+function exportData(){
+ const data={app:"SmartDorm Hue",version:2,exportedAt:now(),database:db};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="SmartDorm_Hue_Backup_"+new Date().toISOString().slice(0,10)+".json";
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ toast("Đã tạo tệp sao lưu.");
+ activity("Xuất bản sao lưu dữ liệu");
+ renderStorageInfo();
+}
+function importData(){
+ const file=document.getElementById("importFile").files[0];
+ if(!file){toast("Hãy chọn tệp JSON trước.");return;}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const parsed=JSON.parse(reader.result);
+   const incoming=parsed.database||parsed;
+   const required=["users","students","meals","health","sharing","repairs","rooms","archive","activity"];
+   if(!incoming||!required.every(k=>Array.isArray(incoming[k])))throw new Error("invalid");
+   if(!confirm("Dữ liệu hiện tại sẽ được thay thế. Bạn có chắc chắn muốn tiếp tục?"))return;
+   db=incoming;saveDB();
+   toast("Khôi phục dữ liệu thành công.");
+   if(currentUser){
+    const updated=db.users.find(u=>u.id===currentUser.id);
+    if(updated)currentUser=updated;
+    renderAll();
+   }
+  }catch(e){toast("Tệp không hợp lệ hoặc không phải bản sao lưu SmartDorm.");}
+ };
+ reader.readAsText(file);
+}
+function renderStorageInfo(){
+ const size=new Blob([JSON.stringify(db)]).size;
+ const kb=(size/1024).toFixed(2);
+ const el=document.getElementById("storageInfo");
+ if(el)el.textContent=`${kb} KB dữ liệu · ${db.archive.length} mục trong kho lưu trữ · ${db.activity.length} hoạt động gần đây.`;
+}
+function openBackup(){
+ if(!currentUser){toast("Hãy đăng nhập trước.");return;}
+ go("backup",document.querySelectorAll(".navbtn")[9]);
+}
+function closeModal(){document.getElementById("modal").style.display="none";}
+function showModal(title,content){
+ document.getElementById("modalTitle").textContent=title;
+ document.getElementById("modalContent").innerHTML=content;
+ document.getElementById("modal").style.display="flex";
+}
+document.addEventListener("DOMContentLoaded",()=>{
+ db=loadDB();
+ if(!localStorage.getItem(DB_KEY))saveDB();
+});
+</script>
+</body>
+</html>
